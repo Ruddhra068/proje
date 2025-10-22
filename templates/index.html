@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CtrlCap - Report Processor</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f5f1e8;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background-color: #2f2f74;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+    }
+
+    header a img {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: 30px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 6px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+
+    .mode-buttons form {
+      display: inline-block;
+      margin: 10px;
+    }
+
+    .mode-buttons button {
+      padding: 15px 30px;
+      font-size: 16px;
+      background-color: #2f2f74;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    /* 🔹 File upload buttons - same height, shorter width */
+    .file-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 15px;
+      flex-wrap: wrap;
+    }
+
+    .file-upload-button {
+      background-color: #2f2f74;
+      color: #ffc107;
+      padding: 12px 25px;  /* same height */
+      font-size: 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      width: 200px;  /* fixed shorter width */
+      transition: background-color 0.2s ease;
+    }
+
+    .file-upload-button:hover {
+      background-color: #24245c;
+    }
+
+    .submit-button {
+      margin-top: 20px;
+      background-color: #28a745;
+      color: white;
+      padding: 12px 25px;
+      font-size: 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .back-button {
+      margin-top: 15px;
+      background-color: #6c757d;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .error {
+      margin-top: 10px;
+      font-weight: bold;
+      color: red;
+    }
+
+    .error-blue {
+      margin-top: 10px;
+      font-weight: bold;
+      color: #2f2f74;
+    }
+
+    .custom-file-input {
+      display: none;
+    }
+
+    #filePrompt {
+      margin-top: 15px;
+      padding: 12px 20px;
+      background-color: #fff3cd;
+      color: #856404;
+      font-weight: 600;
+      border-radius: 5px;
+      border: 1px solid #ffeeba;
+      display: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a href="https://agratas.sharepoint.com/" target="_blank" rel="noopener noreferrer">
+    <img src="{{ url_for('static', filename='Agratas-banner(1).png') }}" alt="Agratas Banner" />
+  </a>
+</header>
+
+<div class="container">
+
+  {% if not mode %}
+    <h2>Select Processing Mode</h2>
+    <div class="mode-buttons">
+      <form method="POST">
+        <input type="hidden" name="mode" value="zoho" />
+        <button type="submit">Zoho</button>
+      </form>
+      <form method="POST">
+        <input type="hidden" name="mode" value="concur" />
+        <button type="submit">Concur</button>
+      </form>
+    </div>
+  {% else %}
+    <h2>{{ mode|capitalize }} Mode Selected</h2>
+
+    {% if error_type == "red" %}
+      <div class="error">{{ error }}</div>
+    {% else %}
+      <div class="error-blue">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" enctype="multipart/form-data" id="uploadForm">
+      <input type="hidden" name="mode" value="{{ mode }}" />
+
+      <input type="file" name="report" id="reportFile" class="custom-file-input" accept=".xlsx" />
+      <input type="file" name="master" id="masterFile" class="custom-file-input" accept=".xlsx" />
+
+      <!-- 🔹 Two same-height but shorter-width buttons -->
+      <div class="file-buttons">
+        <button type="button" class="file-upload-button" id="chooseReportBtn">Choose Report File</button>
+        <button type="button" class="file-upload-button" id="chooseMasterBtn">Choose Master File</button>
+      </div>
+
+      <div id="filePrompt"></div>
+
+      <br/>
+      <button type="submit" class="submit-button">Process and Download</button>
+    </form>
+
+    <form method="GET" action="/">
+      <button type="submit" class="back-button">Back to Mode Selection</button>
+    </form>
+  {% endif %}
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const reportInput = document.getElementById("reportFile");
+    const masterInput = document.getElementById("masterFile");
+    const chooseReportBtn = document.getElementById("chooseReportBtn");
+    const chooseMasterBtn = document.getElementById("chooseMasterBtn");
+    const filePrompt = document.getElementById("filePrompt");
+
+    function showPrompt(message) {
+      filePrompt.textContent = message;
+      filePrompt.style.display = "block";
+    }
+
+    function updatePrompt() {
+      const reportName = reportInput.files.length > 0 ? reportInput.files[0].name : "No report selected";
+      const masterName = masterInput.files.length > 0 ? masterInput.files[0].name : "No master selected";
+      showPrompt(`📄 Report: ${reportName} | 🗂 Master: ${masterName}`);
+    }
+
+    chooseReportBtn.addEventListener("click", () => reportInput.click());
+    chooseMasterBtn.addEventListener("click", () => masterInput.click());
+    reportInput.addEventListener("change", updatePrompt);
+    masterInput.addEventListener("change", updatePrompt);
+  });
+</script>
+
+</body>
+</html>
